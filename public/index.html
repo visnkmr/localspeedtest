@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenSpeedTest Clone</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        .test-section {
+            margin-bottom: 30px;
+        }
+
+        .result-display {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 20px 0;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .download-speed { color: #28a745; }
+        .upload-speed { color: #007bff; }
+        .ping-result { color: #fd7e14; }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+
+        .test-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .test-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 140px;
+        }
+
+        .test-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .test-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #007bff, #6610f2);
+            color: white;
+        }
+
+        .ping-btn {
+            background: linear-gradient(135deg, #fd7e14, #ffc107);
+            color: white;
+        }
+
+        .full-test-btn {
+            background: linear-gradient(135deg, #dc3545, #fd7e14);
+            color: white;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .status.ready {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.testing {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .results-table {
+            width: 100%;
+            margin-top: 30px;
+            border-collapse: collapse;
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .results-table th {
+            background: #f8f9fa;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ SpeedTest</h1>
+        <p class="subtitle">Test your internet connection speed</p>
+
+        <div class="test-buttons">
+            <button class="test-btn download-btn" onclick="runDownloadTest()">Download Test</button>
+            <button class="test-btn upload-btn" onclick="runUploadTest()">Upload Test</button>
+            <button class="test-btn ping-btn" onclick="runPingTest()">Ping Test</button>
+            <button class="test-btn full-test-btn" onclick="runFullTest()">Full Test</button>
+        </div>
+
+        <div class="test-section">
+            <div class="result-display" id="resultDisplay">Ready to test</div>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+
+        <div class="status ready" id="status">Ready to begin speed test</div>
+
+        <table class="results-table">
+            <thead>
+                <tr>
+                    <th>Test Type</th>
+                    <th>Result</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Download Speed</td>
+                    <td id="downloadResult">-- Mbps</td>
+                    <td id="downloadStatus">Not tested</td>
+                </tr>
+                <tr>
+                    <td>Upload Speed</td>
+                    <td id="uploadResult">-- Mbps</td>
+                    <td id="uploadStatus">Not tested</td>
+                </tr>
+                <tr>
+                    <td>Ping</td>
+                    <td id="pingResult">-- ms</td>
+                    <td id="pingStatus">Not tested</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        class SpeedTester {
+            constructor() {
+                this.baseURL = window.location.origin;
+                this.isTesting = false;
+                this.currentResult = 'Ready to test';
+            }
+
+            updateStatus(message, type = 'ready') {
+                const statusEl = document.getElementById('status');
+                statusEl.textContent = message;
+                statusEl.className = `status ${type}`;
+            }
+
+            updateProgress(percentage) {
+                const progressBar = document.getElementById('progressBar');
+                progressBar.style.width = `${percentage}%`;
+            }
+
+            updateResultDisplay(text, className = '') {
+                const display = document.getElementById('resultDisplay');
+                display.textContent = text;
+                display.className = `result-display ${className}`;
+                // Store the current result to retain it after tests
+                if (text !== 'Testing...' && text !== 'Ready to test') {
+                    this.currentResult = text;
+                }
+            }
+
+            formatSpeed(bytesPerSecond) {
+                const mbps = (bytesPerSecond * 8) / (1024 * 1024);
+                return mbps.toFixed(2);
+            }
+
+            async pingTest() {
+                const results = [];
+                const iterations = 10;
+
+                for (let i = 0; i < iterations; i++) {
+                    const startTime = performance.now();
+                    try {
+                        await fetch(`${this.baseURL}/ping`);
+                        const endTime = performance.now();
+                        results.push(endTime - startTime);
+                    } catch (error) {
+                        console.error('Ping test error:', error);
+                        results.push(0);
+                    }
+                    this.updateProgress(((i + 1) / iterations) * 100);
+                }
+
+                const avgPing = results.reduce((a, b) => a + b, 0) / results.length;
+                return Math.round(avgPing);
+            }
+
+            async downloadTest() {
+                const connections = 8; // Use 8 parallel connections
+                const testSizes = [512 * 1024, 1024 * 1024, 2 * 1024 * 1024]; // 512KB, 1MB, 2MB per connection
+                const results = [];
+                let totalBytes = 0;
+                let totalTime = 0;
+
+                // Test with increasing numbers of parallel connections
+                for (let connectionCount = 1; connectionCount <= connections; connectionCount++) {
+                    const startTime = performance.now();
+                    const promises = [];
+
+                    // Create parallel requests
+                    for (let i = 0; i < connectionCount; i++) {
+                        const size = testSizes[i % testSizes.length];
+                        promises.push(
+                            fetch(`${this.baseURL}/downloading?size=${size}`)
+                                .then(response => response.blob())
+                                .then(blob => ({
+                                    bytes: blob.size,
+                                    success: true
+                                }))
+                                .catch(error => ({
+                                    bytes: 0,
+                                    success: false,
+                                    error: error
+                                }))
+                        );
+                    }
+
+                    try {
+                        // Wait for all parallel requests to complete
+                        const responses = await Promise.all(promises);
+                        const endTime = performance.now();
+
+                        let successfulBytes = 0;
+                        let successCount = 0;
+
+                        responses.forEach(response => {
+                            if (response.success) {
+                                successfulBytes += response.bytes;
+                                successCount++;
+                            }
+                        });
+
+                        if (successCount > 0) {
+                            const timeInSeconds = (endTime - startTime) / 1000;
+                            const avgBytesPerSecond = successfulBytes / timeInSeconds;
+                            results.push({
+                                connections: connectionCount,
+                                bytesPerSecond: avgBytesPerSecond,
+                                totalBytes: successfulBytes,
+                                time: timeInSeconds
+                            });
+                            totalBytes += successfulBytes;
+                            totalTime += timeInSeconds;
+                        }
+                    } catch (error) {
+                        console.error(`Download test error with ${connectionCount} connections:`, error);
+                    }
+
+                    this.updateProgress((connectionCount / connections) * 100);
+                }
+
+                if (results.length > 0) {
+                    // Return the maximum speed achieved across all connection tests
+                    const maxSpeed = Math.max(...results.map(r => r.bytesPerSecond));
+                    console.log('Download test results:', results);
+                    console.log('Max speed achieved:', maxSpeed);
+                    return maxSpeed;
+                }
+
+                return 0;
+            }
+
+            async uploadTest() {
+                const connections = 6; // Use 6 parallel connections for upload (less than download to avoid overwhelming)
+                const testSizes = [256 * 1024, 512 * 1024, 1024 * 1024]; // 256KB, 512KB, 1MB per connection
+                const results = [];
+                let totalBytes = 0;
+                let totalTime = 0;
+
+                // Test with increasing numbers of parallel connections
+                for (let connectionCount = 1; connectionCount <= connections; connectionCount++) {
+                    const startTime = performance.now();
+                    const promises = [];
+
+                    // Create parallel upload requests
+                    for (let i = 0; i < connectionCount; i++) {
+                        const size = testSizes[i % testSizes.length];
+                        const data = 'X'.repeat(size);
+                        promises.push(
+                            fetch(`${this.baseURL}/upload`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({ data })
+                            })
+                            .then(response => response.json())
+                            .then(result => ({
+                                bytes: size,
+                                success: true
+                            }))
+                            .catch(error => ({
+                                bytes: 0,
+                                success: false,
+                                error: error
+                            }))
+                        );
+                    }
+
+                    try {
+                        // Wait for all parallel requests to complete
+                        const responses = await Promise.all(promises);
+                        const endTime = performance.now();
+
+                        let successfulBytes = 0;
+                        let successCount = 0;
+
+                        responses.forEach(response => {
+                            if (response.success) {
+                                successfulBytes += response.bytes;
+                                successCount++;
+                            }
+                        });
+
+                        if (successCount > 0) {
+                            const timeInSeconds = (endTime - startTime) / 1000;
+                            const avgBytesPerSecond = successfulBytes / timeInSeconds;
+                            results.push({
+                                connections: connectionCount,
+                                bytesPerSecond: avgBytesPerSecond,
+                                totalBytes: successfulBytes,
+                                time: timeInSeconds
+                            });
+                            totalBytes += successfulBytes;
+                            totalTime += timeInSeconds;
+                        }
+                    } catch (error) {
+                        console.error(`Upload test error with ${connectionCount} connections:`, error);
+                    }
+
+                    this.updateProgress((connectionCount / connections) * 100);
+                }
+
+                if (results.length > 0) {
+                    // Return the maximum speed achieved across all connection tests
+                    const maxSpeed = Math.max(...results.map(r => r.bytesPerSecond));
+                    console.log('Upload test results:', results);
+                    console.log('Max speed achieved:', maxSpeed);
+                    return maxSpeed;
+                }
+
+                return 0;
+            }
+        }
+
+        const speedTester = new SpeedTester();
+
+        async function runDownloadTest() {
+            if (speedTester.isTesting) return;
+
+            speedTester.isTesting = true;
+            document.querySelectorAll('.test-btn').forEach(btn => btn.disabled = true);
+
+            speedTester.updateStatus('Running download test...', 'testing');
+            speedTester.updateResultDisplay('Testing...');
+            speedTester.updateProgress(0);
+
+            try {
+                const bytesPerSecond = await speedTester.downloadTest();
+                const mbps = speedTester.formatSpeed(bytesPerSecond);
+
+                document.getElementById('downloadResult').textContent = `${mbps} Mbps`;
+                document.getElementById('downloadStatus').textContent = 'Completed';
+
+                speedTester.updateResultDisplay(`${mbps} Mbps`, 'download-speed');
+                speedTester.updateStatus('Download test completed!', 'ready');
+            } catch (error) {
+                console.error('Download test failed:', error);
+                speedTester.updateStatus('Download test failed', 'error');
+                document.getElementById('downloadStatus').textContent = 'Failed';
+            } finally {
+                speedTester.isTesting = false;
+                document.querySelectorAll('.test-btn').forEach(btn => btn.disabled = false);
+                setTimeout(() => {
+                    speedTester.updateProgress(0);
+                    // Keep the final result visible instead of resetting to "Ready to test"
+                    speedTester.updateResultDisplay(speedTester.currentResult);
+                }, 2000);
+            }
+        }
+
+        async function runUploadTest() {
+            if (speedTester.isTesting) return;
+
+            speedTester.isTesting = true;
+            document.querySelectorAll('.test-btn').forEach(btn => btn.disabled = true);
+
+            speedTester.updateStatus('Running upload test...', 'testing');
+            speedTester.updateResultDisplay('Testing...');
+            speedTester.updateProgress(0);
+
+            try {
+                const bytesPerSecond = await speedTester.uploadTest();
+                const mbps = speedTester.formatSpeed(bytesPerSecond);
+
+                document.getElementById('uploadResult').textContent = `${mbps} Mbps`;
+                document.getElementById('uploadStatus').textContent = 'Completed';
+
+                speedTester.updateResultDisplay(`${mbps} Mbps`, 'upload-speed');
+                speedTester.updateStatus('Upload test completed!', 'ready');
+            } catch (error) {
+                console.error('Upload test failed:', error);
+                speedTester.updateStatus('Upload test failed', 'error');
+                document.getElementById('uploadStatus').textContent = 'Failed';
+            } finally {
+                speedTester.isTesting = false;
+                document.querySelectorAll('.test-btn').forEach(btn => btn.disabled = false);
+                setTimeout(() => {
+                    speedTester.updateProgress(0);
+                    // Keep the final result visible instead of resetting to "Ready to test"
+                    speedTester.updateResultDisplay(speedTester.currentResult);
+                }, 2000);
+            }
+        }
+
+        async function runPingTest() {
+            if (speedTester.isTesting) return;
+
+            speedTester.isTesting = true;
+            document.querySelectorAll('.test-btn').forEach(btn => btn.disabled = true);
+
+            speedTester.updateStatus('Running ping test...', 'testing');
+            speedTester.updateResultDisplay('Testing...');
+            speedTester.updateProgress(0);
+
+            try {
+                const ping = await speedTester.pingTest();
+                document.getElementById('pingResult').textContent = `${ping} ms`;
+                document.getElementById('pingStatus').textContent = 'Completed';
+
+                speedTester.updateResultDisplay(`${ping} ms`, 'ping-result');
+                speedTester.updateStatus('Ping test completed!', 'ready');
+            } catch (error) {
+                console.error('Ping test failed:', error);
+                speedTester.updateStatus('Ping test failed', 'error');
+                document.getElementById('pingStatus').textContent = 'Failed';
+            } finally {
+                speedTester.isTesting = false;
+                document.querySelectorAll('.test-btn').forEach(btn => btn.disabled = false);
+                setTimeout(() => {
+                    speedTester.updateProgress(0);
+                    // Keep the final result visible instead of resetting to "Ready to test"
+                    speedTester.updateResultDisplay(speedTester.currentResult);
+                }, 2000);
+            }
+        }
+
+        async function runFullTest() {
+            if (speedTester.isTesting) return;
+
+            speedTester.isTesting = true;
+            document.querySelectorAll('.test-btn').forEach(btn => btn.disabled = true);
+
+            // Reset results
+            document.getElementById('downloadResult').textContent = '-- Mbps';
+            document.getElementById('uploadResult').textContent = '-- Mbps';
+            document.getElementById('pingResult').textContent = '-- ms';
+            document.getElementById('downloadStatus').textContent = 'Testing...';
+            document.getElementById('uploadStatus').textContent = 'Waiting...';
+            document.getElementById('pingStatus').textContent = 'Waiting...';
+
+            try {
+                // Ping test first
+                speedTester.updateStatus('Running ping test...', 'testing');
+                speedTester.updateResultDisplay('Ping test...');
+                const ping = await speedTester.pingTest();
+                document.getElementById('pingResult').textContent = `${ping} ms`;
+                document.getElementById('pingStatus').textContent = 'Completed';
+
+                // Download test
+                speedTester.updateStatus('Running download test...', 'testing');
+                speedTester.updateResultDisplay('Download test...');
+                document.getElementById('downloadStatus').textContent = 'Testing...';
+                const downloadBytesPerSecond = await speedTester.downloadTest();
+                const downloadMbps = speedTester.formatSpeed(downloadBytesPerSecond);
+                document.getElementById('downloadResult').textContent = `${downloadMbps} Mbps`;
+                document.getElementById('downloadStatus').textContent = 'Completed';
+
+                // Upload test
+                speedTester.updateStatus('Running upload test...', 'testing');
+                speedTester.updateResultDisplay('Upload test...');
+                document.getElementById('uploadStatus').textContent = 'Testing...';
+                const uploadBytesPerSecond = await speedTester.uploadTest();
+                const uploadMbps = speedTester.formatSpeed(uploadBytesPerSecond);
+                document.getElementById('uploadResult').textContent = `${uploadMbps} Mbps`;
+                document.getElementById('uploadStatus').textContent = 'Completed';
+
+                speedTester.updateResultDisplay('All tests completed!', 'download-speed');
+                speedTester.updateStatus('All tests completed!', 'ready');
+
+            } catch (error) {
+                console.error('Full test failed:', error);
+                speedTester.updateStatus('Some tests failed', 'error');
+            } finally {
+                speedTester.isTesting = false;
+                document.querySelectorAll('.test-btn').forEach(btn => btn.disabled = false);
+                setTimeout(() => {
+                    speedTester.updateProgress(0);
+                    // Keep the final result visible instead of resetting to "Ready to test"
+                    speedTester.updateResultDisplay(speedTester.currentResult);
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>
